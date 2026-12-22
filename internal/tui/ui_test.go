@@ -247,3 +247,19 @@ func TestWeedingRoomInTheMenu(t *testing.T) {
 		t.Errorf("roomFor: %+v", r)
 	}
 }
+
+// The Open Shelves are in the side menu, opened with ; (the owner,
+// 2026-12-22), and the subjects belong to the room.
+func TestOpenShelvesInTheMenu(t *testing.T) {
+	m := wide(New("", "test"))
+	if s := strings.Join(plainView(m), "\n"); !strings.Contains(s, ";  The Open Shelves") || !strings.Contains(s, "w  The Weeding Room") {
+		t.Errorf("no Open Shelves in the menu:\n%s", s)
+	}
+	if r := roomFor("w5f:halls/crime/random"); r == nil || r.key != ";" {
+		t.Errorf("roomFor: %+v", r)
+	}
+	next, cmd := m.Update(tea.KeyPressMsg{Code: ';', Text: ";"})
+	if cmd == nil || next.(Model).loading != "w5f:halls" {
+		t.Errorf("; did not open the shelves: loading %q", next.(Model).loading)
+	}
+}

@@ -62,6 +62,9 @@ func ShiftLinks(bs []Block, offset int) []Block {
 		case Paragraph:
 			x.Text = shift(x.Text)
 			return []Block{x}, true
+		case Speech:
+			x.Text = shift(x.Text)
+			return []Block{x}, true
 		case Heading:
 			x.Text = shift(x.Text)
 			return []Block{x}, true
@@ -99,6 +102,8 @@ func TextLength(bs []Block) int {
 	ReplaceBlocks(bs, func(b Block) ([]Block, bool) {
 		switch x := b.(type) {
 		case Paragraph:
+			count(x.Text)
+		case Speech:
 			count(x.Text)
 		case Heading:
 			count(x.Text)

@@ -26,6 +26,7 @@ import (
 	"w5f/internal/fetch"
 	"w5f/internal/fiction"
 	"w5f/internal/index"
+	"w5f/internal/listen"
 	"w5f/internal/personal"
 	"w5f/internal/reddit"
 	"w5f/internal/render"
@@ -172,8 +173,10 @@ func main() {
 	// Keep W5F's own page cache under its limit, in the background (only its
 	// own folders: see weeding.CacheParts).
 	go weeding.TrimCache(cacheDir(), config.CacheLimit())
+	listen.Default.Open()
 	p := tea.NewProgram(tui.New(target, version))
 	_, err := p.Run()
+	listen.Default.Stop() // the place is kept
 	tui.CancelLoads()
 	reddit.Shutdown() // stop a Redlib that W5F started
 	comics.Shutdown(source.ComicsServer())

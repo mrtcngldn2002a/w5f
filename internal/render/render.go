@@ -218,7 +218,7 @@ func (r *renderer) blocks(bs []doc.Block, c ctx) {
 	for i, b := range bs {
 		indent := r.o.Book && i > 0 && isPara(bs[i-1]) && isPara(b)
 		if i > 0 {
-			if !indent {
+			if !indent && !(isLine(bs[i-1]) && isLine(b)) {
 				r.blank(c)
 			}
 			// Only the first block gets the lead prefix (list marker etc.).
@@ -244,6 +244,8 @@ func (r *renderer) block(b doc.Block, c ctx) {
 	switch b := b.(type) {
 	case doc.Paragraph:
 		r.wrap(b.Text, c, Body)
+	case doc.Speech:
+		r.speech(b, c)
 	case doc.Heading:
 		role := H3
 		switch b.Level {
@@ -783,6 +785,8 @@ func paraText(b doc.Block) string {
 	switch b := b.(type) {
 	case doc.Paragraph:
 		return strings.TrimSpace(b.Text.PlainText())
+	case doc.Speech:
+		return b.Who + ": " + strings.TrimSpace(b.Text.PlainText())
 	case doc.Heading:
 		return strings.TrimSpace(b.Text.PlainText())
 	case doc.Pre:
@@ -803,6 +807,43 @@ func paraText(b doc.Block) string {
 
 // bookIndent opens a paragraph that follows another in Book layout.
 const bookIndent = "   "
+
+// isLine: a speech of a play, which follows the one before it without a gap,
+// as in a printed one.
+func isLine(b doc.Block) bool {
+	s, ok := b.(doc.Speech)
+	return ok && !s.Film
+}
+
+// speech sets what someone says. In a play the name opens it and the words
+// hang under it; in a screenplay the name stands over a narrow column.
+func (r *renderer) speech(b doc.Speech, c ctx) {
+	who := doc.Span{Text: b.Who, Style: doc.Bold}
+	if !b.Film {
+		if !strings.HasSuffix(who.Text, ".") {
+			who.Text += "."
+		}
+		in := append(doc.Inline{who, {Text: "  "}}, b.Text...)
+		c.rest = append(append([]Seg{}, c.rest...), Seg{Text: speechHang})
+		r.wrap(in, c, Body)
+		return
+	}
+	w := c.width - segsWidth(c.rest)
+	side := 0 // a page too narrow for margins has none
+	if w >= 40 {
+		side = min(w/6, 12)
+	}
+	pad := func(n int) ctx {
+		ic := c.nestFirst(Seg{Text: strings.Repeat(" ", n)}, Seg{Text: strings.Repeat(" ", n)})
+		ic.width -= side
+		return ic
+	}
+	r.wrap(doc.Inline{who}, pad(side*2), Body)
+	c.first = c.rest
+	r.wrap(b.Text, pad(side), Body)
+}
+
+const speechHang = "    "
 
 func isPara(b doc.Block) bool {
 	_, ok := b.(doc.Paragraph)

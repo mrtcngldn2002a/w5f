@@ -30,6 +30,8 @@ func Text(d *doc.Document) string {
 		switch x := x.(type) {
 		case doc.Paragraph:
 			add(x.Text.PlainText())
+		case doc.Speech:
+			add(x.Who + ": " + x.Text.PlainText())
 		case doc.Heading:
 			add(x.Text.PlainText())
 		case doc.Pre:

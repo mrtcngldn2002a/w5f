@@ -56,6 +56,7 @@ type Env struct {
 	ComicsDir   string
 	SuwayomiJar string                 // "" = not installed
 	JavaPath    func() (string, error) // java on PATH
+	Sound       func() (string, error) // what plays recordings, and where to
 	// The bot-check helper ([fetch] solver_url; "" = off) and its probe.
 	Solver      string
 	ProbeSolver func(string) (string, error)
@@ -101,6 +102,13 @@ func Check(e Env) []Result {
 	}
 
 	out = append(out, comicsChecks(e)...)
+	if e.Sound != nil {
+		if how, err := e.Sound(); err != nil {
+			add(Warn, "recordings", "%s", err.Error())
+		} else {
+			add(OK, "recordings", "%s", how)
+		}
+	}
 	if r, ok := solverCheck(e); ok {
 		out = append(out, r)
 	}

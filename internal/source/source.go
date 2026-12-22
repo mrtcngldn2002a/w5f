@@ -398,6 +398,10 @@ func resolve(input string) string {
 		return "w5f:books/ia"
 	case strings.HasPrefix(lower, "ia ") && len(strings.Fields(s)) > 1:
 		return iaTarget(strings.TrimSpace(s[3:]))
+	case lower == "listen" || lower == "radio":
+		return "w5f:halls/listen"
+	case strings.HasPrefix(lower, "listen ") && len(strings.Fields(s)) > 1:
+		return discover.ListenFind(strings.TrimSpace(s[len("listen "):]))
 	case lower == "libgen" || lower == "lg":
 		return "w5f:books/libgen"
 	case lower == "libgen-status":
@@ -559,6 +563,8 @@ func OpenComic(v comics.ViewRequest) error {
 	switch {
 	case v.ChapterID > 0:
 		args = append(args, "--chapter", strconv.Itoa(v.ChapterID))
+	case v.Web != "":
+		args = append(args, "--web", v.Web, "--page", strconv.Itoa(v.Page))
 	case v.ComicID > 0:
 		args = append(args, "--comic", strconv.FormatInt(v.ComicID, 10), v.Path)
 	default:
@@ -1132,8 +1138,25 @@ func convertPage(body []byte, u *url.URL) (*doc.Document, error) {
 	if htmlconv.IsWikidot(u) || bytes.Contains(body, []byte(`id="page-content"`)) && bytes.Contains(body, []byte("WIKIREQUEST")) {
 		return htmlconv.Wikidot(bytes.NewReader(body), u.String())
 	}
-	return htmlconv.Article(body, u.String())
+	if htmlconv.IsFilm(u) {
+		return htmlconv.Film(body, u.String())
+	}
+	if htmlconv.IsFilmPage(u) {
+		return htmlconv.FilmPage(body, u.String())
+	}
+	if htmlconv.IsRadio(u) {
+		return htmlconv.Radio(body, u.String())
+	}
+	d, err := htmlconv.Article(body, u.String())
+	if err == nil && playSites[strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")] {
+		doc.Stage(d)
+		d.Title = strings.TrimSuffix(d.Title, " - Wikisource, the free online library")
+	}
+	return d, err
 }
+
+// playSites have plays and scripts written as paragraphs that open on a name.
+var playSites = map[string]bool{"gutenberg.org": true, "en.wikisource.org": true}
 
 // plainText turns text into paragraphs split on blank lines.
 func plainText(s, u, origin string) *doc.Document {

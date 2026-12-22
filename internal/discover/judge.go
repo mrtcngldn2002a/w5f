@@ -46,6 +46,8 @@ const (
 	whyMidEnd    = "ends mid-text"   // cut off before its end
 	whyGarbled   = "garbled"         // bad OCR
 	whyError     = "error page"
+
+	whyNoRecording = "no recording" // nothing on the page plays
 )
 
 // shelfBars are the fewest words a shelf's page has (the owner, 2026-10-30:
@@ -63,11 +65,30 @@ var shelfBars = map[string]int{
 	"nature":       400,
 	"sufism":       300,
 	"folklore":     300,
+	"emblems":      300,
 	"encyclopedic": 300,
 	"textfiles":    200,
 	"smallweb":     200,
 	"underground":  200,
+	// The Open Shelves (2026-12-22), by what a whole piece of theirs is.
+	"strange":    800,
+	"ancient":    300,
+	"politics":   400,
+	"crime":      350,
+	"travel":     450,
+	"everyday":   250,
+	"medicine":   300,
+	"language":   250,
+	"arts":       350,
+	"war":        600,
+	"stage":      1000,
+	"maps":       plateWords,
+	webcomicsKey: plateWords,
+	listenKey:    plateWords, // heard, not read: judgeRecording counts no words
 }
+
+// pictureShelves are looked at: their page is a picture and its label.
+var pictureShelves = map[string]bool{"plates": true, webcomicsKey: true, "maps": true}
 
 // defaultBar is the bar of a shelf of the owner's own.
 const defaultBar = 300
@@ -129,7 +150,10 @@ var errorWords = []string{"404", "not found", "access denied", "forbidden", "ena
 
 // Judge weighs a page drawn from the shelf family.
 func Judge(d *doc.Document, family string) Verdict {
-	if family == "plates" {
+	if family == listenKey {
+		return judgeRecording(d)
+	}
+	if pictureShelves[family] {
 		return judgePlate(d)
 	}
 	m := measure(d.Blocks)
@@ -190,12 +214,14 @@ func Judge(d *doc.Document, family string) Verdict {
 	}
 	// Someone who writes all in small letters is not cut off.
 	smallHand := m.starts >= 3 && m.lowerStarts*2 > m.starts
-	if !v.Verse && !smallHand && m.first != "" && !opensWell(m.first, title) {
+	// What happens in a script may be written without a beginning or an end.
+	script := m.said.Len() > 0
+	if !v.Verse && !script && !smallHand && m.first != "" && !opensWell(m.first, title) {
 		why(whyMidStart)
 	}
 	// A piece cut out of something is short; a long page that stops on no
 	// sentence stops on its footer.
-	if !v.Verse && v.Words < 3000 && m.last != "" && cutOff(m.last) {
+	if !v.Verse && !script && v.Words < 3000 && m.last != "" && cutOff(m.last) {
 		why(whyMidEnd)
 	}
 	// Below half it is another language, not bad print; translations full
@@ -305,11 +331,17 @@ type measures struct {
 	starts, lowerStarts                    int   // paragraphs of prose, and those that open on a small letter
 	first, last                            string
 	text                                   strings.Builder // the prose, for the OCR measure
+	said                                   strings.Builder // the speeches of a play
 }
 
 func measure(bs []doc.Block) *measures {
 	m := &measures{}
 	m.walk(bs, false)
+	// A play's lines are short and it is whole all the same: what is said in
+	// it counts as one paragraph.
+	if said := strings.Join(strings.Fields(m.said.String()), " "); said != "" {
+		m.prosePara(said, false)
+	}
 	return m
 }
 
@@ -322,6 +354,8 @@ func (m *measures) walk(bs []doc.Block, inList bool) {
 				continue
 			}
 			m.paragraph(b.Text)
+		case doc.Speech:
+			m.said.WriteString(b.Text.PlainText() + " ")
 		case doc.Pre:
 			// A text file is one block: its paragraphs are its blank lines apart.
 			// It ends on a signature or a drawing as often as on a sentence,

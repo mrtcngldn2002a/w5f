@@ -18,20 +18,30 @@ import (
 	"w5f/internal/comics/view"
 	"w5f/internal/source"
 	"w5f/internal/store"
+	"w5f/internal/webcomic"
 )
 
-// runView: w5f view [--comic ID] [--chapter ID] [--browser] [--bench N] [file]
+// runView: w5f view [--comic ID] [--chapter ID] [--web COMIC [--page N]] [--browser] [--bench N] [file]
 func runView(args []string) int {
 	fs := flag.NewFlagSet("view", flag.ContinueOnError)
 	inBrowser := fs.Bool("browser", false, "show the viewer in a browser tab, not an X11 window")
 	comicID := fs.Int64("comic", 0, "a comic of the library (keeps progress)")
 	chapterID := fs.Int("chapter", 0, "a chapter from Suwayomi")
+	web := fs.String("web", "", "a web comic of the Open Shelves (xkcd, gunnerkrigg, …)")
+	webPage := fs.Int("page", 0, "with --web: the page to begin at (0: where you are)")
 	bench := fs.Int("bench", 0, "turn N pages and report the time from key to picture")
 	dwell := fs.Duration("dwell", 1500*time.Millisecond, "with --bench: reading time before each turn (0 = back to back)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	book, neighbor, err := viewBook(*comicID, *chapterID, fs.Arg(0))
+	var book view.Book
+	var neighbor func(int) (view.Book, error)
+	var err error
+	if *web != "" {
+		book, err = webBook(*web, *webPage)
+	} else {
+		book, neighbor, err = viewBook(*comicID, *chapterID, fs.Arg(0))
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "w5f view:", err)
 		return 1
@@ -195,6 +205,39 @@ func chapterBook(c *suwayomi.Client, id int) (view.Book, error) {
 			_ = c.SetPage(ctx, id, p)
 			if p >= n-1 {
 				_ = c.MarkRead(ctx, []int{id}, true)
+			}
+		}}, nil
+}
+
+// webBook is a web comic, read from its site page by page. The reader's
+// place follows them from where they were; a page opened out of its turn
+// (the newest, a random one) leaves it alone.
+func webBook(key string, page int) (view.Book, error) {
+	c := webcomic.ByKey(key)
+	if c == nil {
+		return view.Book{}, errors.New("no such web comic: " + key)
+	}
+	db, err := store.Default()
+	if err != nil {
+		return view.Book{}, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	last, err := c.Last(ctx, source.Fetcher)
+	if err != nil {
+		return view.Book{}, err
+	}
+	mark := max(c.Mark(db), 1)
+	if page < 1 {
+		page = mark
+	}
+	follow := page == mark
+	return view.Book{Title: c.Name + " · " + c.By, Pages: &webcomic.Pages{Comic: c, F: source.Fetcher, N: last}, Start: page - 1, Fit: view.FitReal,
+		OnPage: func(p, _ int) {
+			if follow {
+				_ = c.SetMark(db, p+1)
+			} else {
+				c.Turn(db, p+1)
 			}
 		}}, nil
 }

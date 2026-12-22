@@ -48,6 +48,7 @@ var packetDraws = map[string]func(context.Context, Env) (Draw, error){
 	"public":       publicDomainDraw,
 	"archive":      textfiles{}.Draw,
 	"smallweb":     smallwebFamily{}.Draw,
+	"halls":        hallsDraw,
 	"yours":        packetSitesDraw, // not in the rotation: every issue has it when there are such sites
 }
 
@@ -256,7 +257,7 @@ func almanacList(items []AlmanacItem, kind string, link func(href, text string) 
 
 var kindLabel = map[string]string{"periodical": "Periodicals", "weird": "Weird Worlds", "fiction": "Fiction", "esoteric": "Esoterica", "sufism": "Sufism",
 	"folklore": "Folklore", "knowledge": "Essays & classics", "encyclopedic": "Encyclopedias", "public": "Public domain",
-	"archive": "Old internet", "smallweb": "Small web", "yours": "Your sites", "queue": "From your queue"}
+	"archive": "Old internet", "smallweb": "Small web", "halls": "From the Open Shelves", "yours": "Your sites", "queue": "From your queue"}
 
 func packetHref(date string, rest string) string {
 	if rest == "" {

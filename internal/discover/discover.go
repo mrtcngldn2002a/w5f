@@ -226,6 +226,8 @@ func proseWords(bs []doc.Block, enough int) int {
 					n += len(strings.Fields(s.Text))
 				}
 			}
+		case doc.Speech:
+			n += len(strings.Fields(b.Text.PlainText()))
 		case doc.Pre:
 			n += len(strings.Fields(b.Text))
 		case doc.Heading:
@@ -273,7 +275,8 @@ func drawUnseen(ctx context.Context, env Env, f Family) (Draw, error) {
 // IsTarget reports discovery addresses.
 func IsTarget(t string) bool {
 	return strings.HasPrefix(t, "w5f:discover/") || t == "w5f:packet" || strings.HasPrefix(t, "w5f:packet/") ||
-		t == "w5f:worlds" || strings.HasPrefix(t, "w5f:worlds/") || t == "w5f:almanac" || strings.HasPrefix(t, "w5f:almanac/")
+		t == "w5f:worlds" || strings.HasPrefix(t, "w5f:worlds/") || t == "w5f:almanac" || strings.HasPrefix(t, "w5f:almanac/") ||
+		t == hallsTarget || strings.HasPrefix(t, hallsTarget+"/")
 }
 
 // Route builds the page of a discovery address.
@@ -283,6 +286,8 @@ func Route(ctx context.Context, target string, env Env) (*doc.Document, error) {
 		return tarotRoute(ctx, env, target)
 	case target == "w5f:discover/iching", strings.HasPrefix(target, "w5f:discover/iching/"):
 		return ichingRoute(ctx, env, target)
+	case target == hallsTarget || strings.HasPrefix(target, hallsTarget+"/"):
+		return hallsRoute(ctx, env, target)
 	case target == "w5f:almanac":
 		return almanacDoc(ctx, env, time.Now().Format("01-02"))
 	case strings.HasPrefix(target, "w5f:almanac/"):
