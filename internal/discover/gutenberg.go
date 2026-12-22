@@ -202,7 +202,12 @@ type pgHead struct {
 // number, a picture or a note), from that heading to the next one of its
 // rank or higher, of a length to read and not a chapter or a part of a
 // serial.
-func pgPieces(body []byte) []pgPiece {
+func pgPieces(body []byte) []pgPiece { return pgCut(body, false) }
+
+// pgChapters are the chapters of a book, found the same way.
+func pgChapters(body []byte) []pgPiece { return pgCut(body, true) }
+
+func pgCut(body []byte, chapters bool) []pgPiece {
 	heads, anchors, links := pgScan(body)
 	headOf := func(off int) int { // the heading an anchor at off belongs to
 		for i, h := range heads {
@@ -235,7 +240,12 @@ func pgPieces(body []byte) []pgPiece {
 			continue // the book's own title
 		}
 		title := strings.Join(strings.Fields(l.text), " ")
-		if title == "" || reNotPiece.MatchString(title) || reChapter.MatchString(title) {
+		if chapters { // a voyage's contents may link its page numbers
+			if t := strings.Join(strings.Fields(stripTags(string(body[h.from:h.to]))), " "); t != "" {
+				title = clipTitle(t)
+			}
+		}
+		if title == "" || reNotPiece.MatchString(title) || !chapters && reChapter.MatchString(title) {
 			continue
 		}
 		end := len(body)
@@ -250,12 +260,21 @@ func pgPieces(body []byte) []pgPiece {
 		}
 		text := stripTags(string(body[h.from:end]))
 		words := len(strings.Fields(text))
-		if words < pieceMin || words > pieceMax || reSerial.MatchString(text) {
+		if words < pieceMin || words > pieceMax || !chapters && reSerial.MatchString(text) {
 			continue
 		}
 		out = append(out, pgPiece{id: l.id, title: pgTitle(title), from: h.from, to: end})
 	}
 	return out
+}
+
+// clipTitle keeps a chapter's heading, which may list all that happens in
+// it, to a line.
+func clipTitle(t string) string {
+	if r := []rune(t); len(r) > 100 {
+		return strings.TrimSpace(string(r[:100])) + "…"
+	}
+	return t
 }
 
 type pgLink struct {
@@ -379,7 +398,7 @@ func gutenbergRoute(ctx context.Context, env Env, target string) (*doc.Document,
 		return nil, err
 	}
 	var piece *pgPiece
-	for _, p := range pgPieces(body) {
+	for _, p := range pgCut(body, q.Get("ch") != "") {
 		if p.id == q.Get("at") {
 			piece = &p
 			break

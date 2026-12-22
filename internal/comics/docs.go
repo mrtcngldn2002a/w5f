@@ -31,6 +31,8 @@ type ViewRequest struct {
 	Path      string // a local file or folder (with ComicID for progress)
 	ComicID   int64
 	ChapterID int    // a Suwayomi chapter, read through the server
+	Web       string // a web comic (its key), read from its site
+	Page      int    // the page of it to begin at
 	Title     string // for messages
 }
 
@@ -169,6 +171,8 @@ func route(ctx context.Context, target string, env Env) (*doc.Document, error) {
 			return seriesDoc(env, c.Series)
 		}
 		return viewed(env, ViewRequest{Path: c.Path, ComicID: c.ID, Title: c.Title}, "w5f:comics/series?"+url.Values{"name": {c.Series}}.Encode())
+	case "web":
+		return webRoute(env, at(parts, 1), at(parts, 2))
 	case "server":
 		return serverDoc(ctx, env, at(parts, 1))
 	}
@@ -336,6 +340,8 @@ func home(ctx context.Context, env Env) (*doc.Document, error) {
 		}
 		p.list(items)
 	}
+	p.heading("On the web")
+	p.para(doc.Inline{p.a("w5f:halls/webcomics", "Web comics"), dim("  — xkcd, Gunnerkrigg Court and three more, on the Open Shelves")})
 	left := lift()
 
 	p.heading("Following (Suwayomi)")

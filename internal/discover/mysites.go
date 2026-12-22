@@ -140,7 +140,7 @@ func SaveSites(p string, sites []Site) error {
 type sized interface{ sources() int }
 
 func (esoteric) sources() int       { return len(esotericSites) }
-func (folklore) sources() int       { return len(folkloreSites) }
+func (folklore) sources() int       { return len(folkSources) }
 func (encyclopedic) sources() int   { return len(encyclopedias) }
 func (knowledge) sources() int      { return len(knowledgeSources) }
 func (smallwebFamily) sources() int { return 6 }

@@ -12,12 +12,15 @@ const (
 	FitPage   Fit = iota // the whole page on screen
 	FitWidth             // page as wide as the screen, scrolled down
 	FitHeight            // page as tall as the screen
+	FitReal              // as large as it was drawn, no wider than the screen, scrolled down
 )
 
-func (f Fit) String() string { return [...]string{"fit page", "fit width", "fit height"}[f] }
+func (f Fit) String() string {
+	return [...]string{"fit page", "fit width", "fit height", "real size"}[f]
+}
 
 // Next cycles the fit modes.
-func (f Fit) Next() Fit { return (f + 1) % 3 }
+func (f Fit) Next() Fit { return (f + 1) % 4 }
 
 // scaled is the size of a w×h page drawn into a box with a fit mode.
 func scaled(w, h, boxW, boxH int, fit Fit) (int, int) {
@@ -32,6 +35,8 @@ func scaled(w, h, boxW, boxH int, fit Fit) (int, int) {
 		s = min(sx, sy)
 	case FitHeight:
 		s = sy
+	case FitReal:
+		s = min(sx, 1)
 	}
 	return max(1, int(float64(w)*s+0.5)), max(1, int(float64(h)*s+0.5))
 }
@@ -45,7 +50,7 @@ type Placed struct {
 }
 
 // Layout places the pages of one view (one page, or a spread) on a screen.
-// scroll is how far a tall page is scrolled down (fit width).
+// scroll is how far a tall page is scrolled down (fit width, real size).
 func Layout(pages []int, sizes []image.Point, screen image.Point, fit Fit, rtl bool, scroll int) []Placed {
 	if len(pages) == 2 {
 		box := image.Pt(screen.X/2, screen.Y)

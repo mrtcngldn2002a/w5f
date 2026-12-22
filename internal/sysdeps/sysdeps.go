@@ -24,6 +24,7 @@ var (
 	Fontconfig = Pkg{"fontconfig", "fontconfig", "fontconfig", "", ""}
 	Pipx       = Pkg{"pipx", "pipx", "python-pipx", "pipx", ""}
 	Poppler    = Pkg{"poppler-utils", "poppler-utils", "poppler", "poppler", "oschwartz10612.Poppler"}
+	Mpv        = Pkg{"mpv", "mpv", "mpv", "mpv", "shinchiro.mpv"}
 )
 
 // osRelease is read to tell Linux distributions apart (a variable for tests).

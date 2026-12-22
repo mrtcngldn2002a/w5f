@@ -36,6 +36,8 @@ func writeBlocks(b *strings.Builder, d *doc.Document, bs []doc.Block, prefix str
 		switch x := x.(type) {
 		case doc.Paragraph:
 			b.WriteString(prefix + inlineMD(d, x.Text) + "\n")
+		case doc.Speech:
+			b.WriteString(prefix + "**" + mdEscape(x.Who) + "** " + inlineMD(d, x.Text) + "\n")
 		case doc.Heading:
 			b.WriteString(prefix + strings.Repeat("#", min(max(x.Level, 2), 6)) + " " + mdEscape(strings.TrimSpace(x.Text.PlainText())) + "\n")
 		case doc.Quote:

@@ -39,6 +39,7 @@ var rooms = []room{
 	{"6", "The Gaming Table", "w5f:solo", nil},
 	{"7", "The Newsroom", "w5f:usenet", nil},
 	{"8", "Curiosity Cabinet", "w5f:cabinet", []string{"w5f:packet", "w5f:discover/", "w5f:smallweb", "w5f:worlds", "w5f:random", "w5f:almanac"}},
+	{";", "The Open Shelves", "w5f:halls", nil}, // subjects of every kind (the owner, 2026-12-22)
 	{"9", "The Lectern", "w5f:queue", nil},
 	{"0", "The Scriptorium", "w5f:notes", nil},
 	{"h", "The Register", "w5f:history", nil},
@@ -111,8 +112,8 @@ func (m Model) sideLines(n int) []string {
 		}
 		add(pad("", bg))
 	}
-	section("THE LIBRARY", rooms[:8])
-	section("YOUR ARCHIVE", rooms[8:])
+	section("THE LIBRARY", rooms[:9])
+	section("YOUR ARCHIVE", rooms[9:])
 	add(pad(" TODAY", head))
 	for _, l := range [][2]string{{"p", "Daily Packet"}, {"x", "Deep random"}, {"c", "A tarot card"}, {"i", "An I Ching cast"}} {
 		add(row(l[0], l[1]))
@@ -251,7 +252,8 @@ func cabinetDoc() *doc.Document {
 	var items [][]doc.Block
 	for _, e := range []struct{ key, label, href, what string }{
 		{"p", "The Daily Packet", "w5f:packet", "today's issue: periodicals, a weird world, an esoteric text, an old-internet relic, your queue"},
-		{"x", "Deep random", "w5f:discover/random", "a page from one of eight families of sources, with Ultan's note on its shelf"},
+		{"x", "Deep random", "w5f:discover/random", "a page from any shelf of the library, with Ultan's note on it"},
+		{";", "The Open Shelves", "w5f:halls", "subjects of every kind: strange tales, crime, voyages, medicine, words, plays, web comics, audiobooks, maps and more"},
 		{"", "Your sites in Deep random", "w5f:discover/sites", "any site you add (g → random-add <address>), on a shelf of yours or a family's"},
 		{"", "What you have added", "w5f:add", "any site, anywhere: g → add on its page puts it in Deep random, the Packet, the gallery, the worlds or the Reading Room"},
 		{"c", "A tarot card", "w5f:discover/tarot", "Waite's Pictorial Key, the card drawn upright or reversed"},

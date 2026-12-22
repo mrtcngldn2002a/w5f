@@ -4,8 +4,10 @@ import (
 	"context"
 	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 
+	"w5f/internal/doc"
 	"w5f/internal/store"
 )
 
@@ -90,6 +92,11 @@ func TestRealWeightsStillSpanTheShelves(t *testing.T) {
 		t.Fatalf("only %d families registered", len(fams))
 	}
 	env := testEnv(t, fams...)
+	// A page every shelf takes: long enough for a script, with a picture.
+	env.Load = func(_ context.Context, target string) (*doc.Document, error) {
+		return &doc.Document{URL: target, Title: "A page of " + target, Blocks: []doc.Block{doc.Image{Src: "https://x.example/p.png"},
+			doc.Paragraph{Text: doc.Inline{{Text: strings.Repeat(fakeBody+" ", 1+1200/len(strings.Fields(fakeBody)))}}}}}, nil
+	}
 	var names []string
 	for range 1500 {
 		d, _, err := Next(context.Background(), env)

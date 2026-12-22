@@ -24,6 +24,7 @@ import (
 	"w5f/internal/fetch"
 	"w5f/internal/fiction"
 	"w5f/internal/index"
+	"w5f/internal/listen"
 	"w5f/internal/personal"
 	"w5f/internal/reddit"
 	"w5f/internal/render"
@@ -107,6 +108,9 @@ type Model struct {
 	gfx      gfx
 	picView  int // the picture shown large (modePicture), in the layout's pictures
 	sixelGen int // the sixel drawing asked for last
+
+	heard   listen.State // what the player plays (listen.go)
+	ticking bool         // a look at the player is under way
 }
 
 // New creates the model; target may be empty for the welcome page.
@@ -224,6 +228,9 @@ func (m *Model) textWidth() int {
 
 func (m *Model) bodyHeight() int {
 	h := m.height - 2
+	if m.heard.On {
+		h-- // the player's line
+	}
 	if h < 1 {
 		h = 1
 	}
@@ -291,6 +298,15 @@ func (m Model) Update(msg tea.Msg) (_ tea.Model, cmd tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 		m.relayout()
 		return m, nil
+	case listenTick:
+		m.ticking = false
+		return m, m.listenSync()
+	case listenDid:
+		cmd = m.listenSync()
+		if msg.status != "" {
+			m.status = msg.status
+		}
+		return m, cmd
 	case progressMsg:
 		if m.loading != "" {
 			return m, progressTick()
@@ -346,7 +362,7 @@ func (m Model) Update(msg tea.Msg) (_ tea.Model, cmd tea.Cmd) {
 			}
 			m.focusFirstVisible()
 		}
-		return m, record(target, msg.doc) // without the search line
+		return m, tea.Batch(record(target, msg.doc), m.listenSync()) // without the search line
 	case recordedMsg:
 		if msg.err != nil && m.status == "" {
 			m.status = "error: search index: " + msg.err.Error()
@@ -436,6 +452,9 @@ func (m Model) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if s == "n" {
 			return m.follow(p.doc.Links[0].Href)
 		}
+	}
+	if next, cmd, ok := m.playerKey(s); ok {
+		return next, cmd
 	}
 	switch s {
 	case "q":
@@ -545,7 +564,7 @@ func (m Model) key(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		m.loading = p.target
 		return m, load(p.target, true)
-	case "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "h", "l", "w":
+	case "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "h", "l", "w", ";":
 		return m.openRoom(s)
 	case `\`:
 		return m.toggleSide()
@@ -916,6 +935,10 @@ func (m Model) follow(href string) (tea.Model, tea.Cmd) {
 		if t := catalogLoading(href); t != "" {
 			m.loading = t
 		}
+		if m.playsHere(href) {
+			m.loading = "the recording"
+			return m, load(href, true)
+		}
 		// The Gaming Table's own changes redraw it in place.
 		if m.cur != nil && m.cur.doc.URL == "w5f:solo" && soloEdit(href) {
 			return m, load(href, true)
@@ -1045,6 +1068,8 @@ func (m Model) gotoKey(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 				m.status = msg
 			}
 			return m, nil
+		case "stop", "listen stop":
+			return m, stopListening
 		case "dict-install", "dict install":
 			m.loading = "installing the English–Turkish dictionary (16 MB download)"
 			return m, installDict(dict.DefaultURL)
@@ -1122,8 +1147,8 @@ func (m Model) gotoKey(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if target == "" {
 			return m, nil
 		}
-		if low := source.FoldCommand(strings.TrimSpace(m.gotoBuf)); low == "cabinet" || low == "reading room" || low == "home" {
-			target = map[string]string{"cabinet": "w5f:cabinet", "reading room": "w5f:welcome", "home": "w5f:welcome"}[low]
+		if low := source.FoldCommand(strings.TrimSpace(m.gotoBuf)); low == "cabinet" || low == "reading room" || low == "home" || low == "shelves" || low == "open shelves" {
+			target = map[string]string{"cabinet": "w5f:cabinet", "reading room": "w5f:welcome", "home": "w5f:welcome", "shelves": "w5f:halls", "open shelves": "w5f:halls"}[low]
 		}
 		if d := m.localDoc(target); d != nil {
 			m.mode = modeRead
@@ -1303,6 +1328,10 @@ func (m Model) View() tea.View {
 		}
 		b.WriteByte('\n')
 	}
+	if m.heard.On {
+		b.WriteString(m.playerLine())
+		b.WriteByte('\n')
+	}
 	b.WriteString(m.bottomBar())
 	v := tea.NewView(b.String())
 	v.AltScreen = true
@@ -1465,7 +1494,7 @@ func (m Model) helpLines() []string {
 		{"d", "dictionary (English → Turkish) over the page · esc closes"},
 		{"* / m", "star · mark read/unread (feed items)"},
 		{"u", "follow / unfollow this serial or Reddit series, for its updates (g → fiction, g → following)"},
-		{"x / p", "deep random (eight families of sources, and your sites) · today's Daily Packet"},
+		{"x / p", "deep random (every shelf of the library, and your sites) · today's Daily Packet"},
 		{"g → add", "put this page anywhere: Deep random, the Daily Packet, the Periodical Gallery, the Worlds, the Reading Room, a catalog, a serial (g → add <address> [name]) · g → additions lists them"},
 		{"g → random-add", "add a site to deep random (alone: this page's site; g → random-add <address> [shelf]) · g → random-sites lists them"},
 		{"g → ia", "the Internet Archive's texts by collection (ia <words>, ia @collection <words>, subject:alchemy)"},
@@ -1474,7 +1503,8 @@ func (m Model) helpLines() []string {
 		{"v", "view this page in the browser (a link: open it with enter, then v; in rooms: the selected link) · g → browser <address>"},
 		{"z", "the picture on screen, large (← → the others · o in its own colours, full screen)"},
 		{"c · i", "draw a tarot card · cast an I Ching hexagram (kept: the texts come once from sacred-texts)"},
-		{"1 … 9, 0", "the rooms of the library: 1 Reading Room (home) · 2 Periodical Gallery (periodicals) · 3 The Stacks (books) · 4 The Serial Hall (internet fiction) · 5 The Picture Vault (comics) · 6 The Gaming Table (solo RPG) · 7 The Newsroom (Usenet) · 8 Curiosity Cabinet (discovery) · 9 The Lectern (queue) · 0 The Scriptorium (notes)"},
+		{"1 … 9, 0 ;", "the rooms of the library: 1 Reading Room (home) · 2 Periodical Gallery (periodicals) · 3 The Stacks (books) · 4 The Serial Hall (internet fiction) · 5 The Picture Vault (comics) · 6 The Gaming Table (solo RPG) · 7 The Newsroom (Usenet) · 8 Curiosity Cabinet (discovery) · ; The Open Shelves (subjects) · 9 The Lectern (queue) · 0 The Scriptorium (notes)"},
+		{".", "a recording: pause · go on · shift+← → 15 seconds back, ahead · alt+↑ ↓ louder, softer · g → stop · g → listen [words]: audiobooks and old radio"},
 		{"h · l · w", "The Register (your history) · Ultan's Ledger (your reading, counted) · The Weeding Room (what is kept, and what can go)"},
 		{`\`, "hide / show the side menu (wide windows)"},
 		{"g → theme", "choose a theme: amber, day, cold, night, green (g → theme day puts one on)"},

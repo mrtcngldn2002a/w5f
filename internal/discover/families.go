@@ -212,7 +212,7 @@ var folkloreSites = []site{
 
 func (folklore) Name() string { return "folklore" }
 func (folklore) Draw(ctx context.Context, env Env) (Draw, error) {
-	return drawFromSites(ctx, env, "folklore", folkloreSites)
+	return drawWeighted(ctx, env, "folklore", hallByKey("folklore").lit())
 }
 
 // textfiles: BBS-era text files from textfiles.com, from every one of its

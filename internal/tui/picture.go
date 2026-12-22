@@ -127,7 +127,9 @@ type gfx struct {
 // window is in pixels (XTSMGRAPHICS), for the size of its cells.
 const gfxQuery = "\x1b[c\x1b[?2;1;0S"
 
-// sixelMax is the most xterm draws in sixel on a side (its maxGraphicSize).
+// sixelMax is the most a picture takes in sixel on a side: xterm's own
+// maxGraphicSize, unless its resources raise it (the laptop's do, so that it
+// tells its window's true size).
 const sixelMax = 1000
 
 // gfxEvent reads the terminal's answers to gfxQuery.
@@ -151,19 +153,20 @@ func (m *Model) gfxEvent(msg tea.Msg) bool {
 			w, e1 := strconv.Atoi(f[0])
 			h, e2 := strconv.Atoi(f[1])
 			if e1 == nil && e2 == nil && w > 0 && h > 0 {
-				// xterm answers at most its largest sixel (1000x1000): a
-				// side cut to that says nothing, and cells are twice as
-				// high as wide.
+				// xterm answers at most its largest sixel (1000x1000 unless
+				// set): a side cut to that says nothing, and cells are taken
+				// to be twice as high as wide.
 				cw, ch := w/m.width, h/m.height
 				switch {
-				case w >= sixelMax && h >= sixelMax:
+				case w == sixelMax && h == sixelMax:
 					cw, ch = 0, 0
-				case w >= sixelMax:
+				case w == sixelMax:
 					cw = ch / 2
-				case h >= sixelMax:
+				case h == sixelMax:
 					ch = cw * 2
 				}
 				m.gfx.cellW, m.gfx.cellH = cw, ch
+				m.relayout() // the pictures on the page take their shape from it
 			}
 		}
 		return true
@@ -171,8 +174,7 @@ func (m *Model) gfxEvent(msg tea.Msg) bool {
 	return false
 }
 
-// cell is the terminal's cell size in pixels (8x16, the laptop's Terminus,
-// when it did not say).
+// cell is the terminal's cell size in pixels (8x16 when it did not say).
 func (g gfx) cell() (int, int) {
 	if g.cellW < 4 || g.cellH < 8 {
 		return 8, 16
@@ -209,7 +211,8 @@ func (m *Model) pictureSize(p *page) func(string, int) (int, int) {
 		if !ok || pic == nil {
 			return 0, 0
 		}
-		return pic.Fit(width, maxRows)
+		cw, ch := m.gfx.cell()
+		return pic.Fit(width, maxRows, cw, ch)
 	}
 }
 
@@ -365,7 +368,8 @@ func (m Model) pictureLines() []string {
 			out = append(out, "")
 		}
 	default:
-		c, r := pic.Fit(cols, rows)
+		cw, ch := m.gfx.cell()
+		c, r := pic.Fit(cols, rows, cw, ch)
 		pad := strings.Repeat(" ", max((m.width-c)/2, 0))
 		dark, light := m.tones()
 		for _, row := range pic.HalfBlock(c, r, dark, light) {

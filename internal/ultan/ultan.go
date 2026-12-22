@@ -360,6 +360,11 @@ var shelves = map[string][]string{
 		"From the shelf of the lovers of God, where the wine is not wine and the tavern is not a tavern.",
 		"From the alcove by the window, where the mystics left their books. The birds in them are still flying to the mountain.",
 	},
+	"emblems": {
+		"From the drawer of signs, where the serpent still has its tail in its mouth. It has not let go in three thousand years.",
+		"From the case of seals and sigils. Each one meant something to someone who would have died for it.",
+		"From the shelf of emblems: small pictures that held whole doctrines, before there were enough books to hold them.",
+	},
 	"folklore": {
 		"From the cabinet of tales: none of them happened, all of them are true.",
 		"From the tellers' corner, where each story has outlived everyone who first heard it.",
@@ -419,6 +424,76 @@ var shelves = map[string][]string{
 		"From the print room, where the plates are kept flat and the light is kept low. Press z to see it whole.",
 		"From the print room. Look first; the label will wait. Press z to see it whole.",
 		"From the drawers of plates and photographs, each one a window someone took the trouble to frame. Press z to see it whole.",
+	},
+	"strange": {
+		"From the shelf of strange tales. The lamps burn a little lower there; it is only the draught.",
+		"From the shelf of strange tales, where the maps are honest about what they do not know.",
+		"From the tellers of strange tales. They will swear that it happened, and to a cousin of theirs.",
+	},
+	"ancient": {
+		"From the oldest shelf. The people in it thought themselves modern.",
+		"From the oldest shelf, where every copy is a copy of a copy, and we are grateful.",
+		"From among the ancients. Most of what they wrote is lost; this was not.",
+	},
+	"politics": {
+		"From the shelf of arguments. The volumes are kept apart, or they would go on without us.",
+		"From the shelf of arguments. Each was certain, and they stand side by side.",
+		"From the shelf of theories. Some of these books have moved armies; handle them gently.",
+	},
+	"crime": {
+		"From the shelf of calamities. It is well thumbed; I do not ask by whom.",
+		"From the shelf of calamities, where someone always said that it could not happen.",
+		"From the case of crimes and wrecks. Read it by daylight, if you have any.",
+	},
+	"travel": {
+		"From the travellers' shelf. The salt on the covers is real.",
+		"From the travellers' shelf. They went a long way so that you could stay in your chair.",
+		"From the shelf of voyages. Those who did not come back wrote shorter books.",
+	},
+	"everyday": {
+		"From the household shelf, where there is flour between the pages.",
+		"From the household shelf. Empires fell, and someone still had to see to the bread.",
+		"From the shelf of small things, which outlast the large ones more often than you would think.",
+	},
+	"medicine": {
+		"From the physicians' shelf. Be glad of your century.",
+		"From the physicians' shelf, where the cure and the complaint are not always easy to tell apart.",
+		"From the shelf of the body and its troubles. Everyone in the library has borrowed from it.",
+	},
+	"language": {
+		"From the shelf of words about words. It is the only one that describes itself.",
+		"From the shelf of words. They were here before the books, and they will change before you return.",
+		"From the grammarians' corner, the loudest in the library.",
+	},
+	"arts": {
+		"From the shelf of songs, films and buildings. I know them by what is said of them.",
+		"From the shelf of the arts. Someone looked for a long time, and then wrote it down.",
+		"From the shelf of things made to be seen and heard. I am told that they are beautiful.",
+	},
+	"war": {
+		"From the shelf of armies and treasuries. The second always pays for the first.",
+		"From the shelf of power, where the accounts are longer than the battles.",
+		"From the shelf of wars. The ends of them are written many times, and never the same way.",
+	},
+	"stage": {
+		"From the prompter's shelf. Read it aloud, if you are alone; I shall not turn round.",
+		"From the prompter's shelf, where every voice waits for someone to lend it breath.",
+		"From the shelf of scripts. The scenery was struck long ago; you must put it up again yourself.",
+	},
+	"webcomics": {
+		"From the shelf of comics that were never paper. I am told that people laugh here; I hear them.",
+		"From the shelf of drawn stories. Someone will have to describe the pictures to me.",
+		"From the shelf of strips, where a whole life is told three pictures at a time.",
+	},
+	"listen": {
+		"From the shelf of voices. This one I need no eyes for; sit, and we shall hear it together.",
+		"From the shelf of voices. Most of the speakers are dead, and none of them has noticed.",
+		"From the shelf of things said aloud. Before there were libraries, this was the library.",
+	},
+	"maps": {
+		"From the map drawers. I have walked this library so long that I need none; you may.",
+		"From the map drawers, where the sea is as smooth as the land. Press z to see it whole.",
+		"From the shelf of maps and diagrams, which show how things are by leaving most of them out.",
 	},
 	"yours": {
 		"From your own shelf. You chose these; I only dust them.",
@@ -491,10 +566,11 @@ var kindWords = map[string][2]string{
 	"public":       {"a public-domain find", "%s public-domain finds"},
 	"archive":      {"a relic of the old internet", "%s relics of the old internet"},
 	"smallweb":     {"a room of the small web", "%s rooms of the small web"},
+	"halls":        {"a page of the Open Shelves", "%s pages of the Open Shelves"},
 	"queue":        {"a page from your queue", "%s pages from your queue"},
 }
 
-var kindOrder = []string{"periodical", "weird", "fiction", "esoteric", "sufism", "folklore", "knowledge", "encyclopedic", "public", "archive", "smallweb", "queue"}
+var kindOrder = []string{"periodical", "weird", "fiction", "esoteric", "sufism", "folklore", "knowledge", "encyclopedic", "public", "archive", "smallweb", "halls", "queue"}
 
 // Cover is the note on the Daily Packet's cover: what the issue holds,
 // and the oracle's draw.

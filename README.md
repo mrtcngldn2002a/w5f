@@ -33,7 +33,7 @@ reading.
 |---|---|
 | **Reads** | HTML, Wikidot, RSS/Atom, EPUB, MOBI/AZW3, FB2, PDF text, Gemini, Gopher, Usenet, Reddit, AO3, Royal Road and forum threadmarks; CBZ/CBR/CB7 comics in its own viewer |
 | **Keeps** | a queue, notes, clippings and saved pages as Obsidian-friendly Markdown; searches everything you have read (SQLite FTS5) |
-| **Wanders** | deep random across twelve families of sources and any site you add, a Daily Packet, a tarot card or an I Ching cast, the day in a book of 1864 |
+| **Wanders** | the Open Shelves (fifteen subjects, from strange tales and old medicine to film scripts, web comics, audiobooks, old radio and maps), deep random across every shelf and any site you add, a Daily Packet, a tarot card or an I Ching cast, the day in a book of 1864 |
 | **Plays** | a solo RPG table with an oracle, your own dice, sparks, characters, threads and clocks |
 | **Updates itself** | signed, with rollback; runs offline from its cache |
 
@@ -110,6 +110,7 @@ Inside, the arrows move, `enter` opens, `backspace` goes back, `q` closes a page
 | For | Install |
 |---|---|
 | PDFs read faster and better | Poppler's `pdftotext` (a built-in reader is used without it) |
+| audiobooks and old radio | mpv |
 | following comics | Java 21, for Suwayomi-Server (`w5f comics server install` fetches the server itself) |
 | sites behind a bot check | Byparr or FlareSolverr on this computer (`w5f solver install` on Linux, Windows and macOS; Linux needs Xvfb) |
 | stories from 100+ fiction sites as EPUB | FanFicFare (`pipx install FanFicFare`) |
@@ -180,6 +181,7 @@ On a window of 110 columns or more the rooms stay in a side menu on the left (`\
 | `6` | **The Gaming Table** | the solo RPG table |
 | `7` | **The Newsroom** | Usenet, read only |
 | `8` | **Curiosity Cabinet** | every door of discovery: packet, deep random and your sites in it, tarot, I Ching, almanac, small web |
+| `;` | **The Open Shelves** | subjects of every kind, each with a random page, its newest pieces and its sources: strange tales, folklore, the ancient world, politics, crime and disaster, voyages, kitchen and household, medicine, words, the arts, war and money, scripts and plays, set as they are on the page, web comics (xkcd, Dinosaur Comics, Gunnerkrigg Court, Stand Still. Stay Silent, Existential Comics; your place is kept, here and in the viewer), books read aloud and old radio (LibriVox's nineteen thousand recordings, and 28 series from *X Minus One* to *Suspense*, 4,700 evenings, with a transcript to read along where there is one; they play from LibriVox's and the Internet Archive's own pages, through [mpv](https://mpv.io), and none is kept) and maps and diagrams. While a recording plays you read on: `.` pauses, `shift+←` `→` move 15 seconds, `alt+↑` `↓` the volume, `g → stop` ends it, `g → listen <words>` finds another |
 | `9` | **The Lectern** | the reading queue: this week, someday |
 | `0` | **The Scriptorium** | notes, clippings, saved pages |
 | `h` | **The Register** | the reading history |
@@ -295,13 +297,14 @@ The web reader extracts articles (Readability), keeps an on-disk cache for offli
 <details>
 <summary><b>Discovery: deep random, the Daily Packet, the oracle, the small web</b></summary>
 
-`x` draws a random page from twelve families in turn, with a line saying where it came from. The families with the most sources (textfiles, knowledge, the small web, fiction, print) come up twice as often as the others, the same family never comes twice in a row, a page shown lately is not drawn again, and ten draws usually reach eight of the twelve.
+`x` draws a random page from every family in turn, with a line saying where it came from. The families with the most sources (textfiles, knowledge, the small web, fiction, print) come up twice as often as the others, the same family never comes twice in a row, a page shown lately is not drawn again.
 
 - **Esoteric primary texts:** Sacred Texts (its official archive), Hermetic Library, gnosis.org, esotericarchives, The Alchemy Web Site, Early Christian Writings.
 - **Knowledge:** Aeon, JSTOR Daily, Quanta, Wikipedia featured articles, Wikisource featured texts, World History Encyclopedia, the Internet Classics Archive, the 1913 Catholic Encyclopedia, English translations of the Perseus Digital Library's Greek and Roman texts.
 - **textfiles.com:** every one of its directories — anarchy, drugs, hacking, phreak, sex and virus included — going down into collections (magazines, groups, BBSes) to a file.
 - **The underground press:** Phrack (every issue as plain text), the Cult of the Dead Cow's t-files, The Anarchist Library, Erowid's substance vaults and Totse (closed; read from the Internet Archive's copies). Erowid sits behind a bot check, so it needs the bot-check helper to come up.
-- **Folklore and myth:** Ashliman, Theoi.
+- **Folklore and myth:** Fairytalez, Ashliman, Theoi.
+- **The Open Shelves** (`;`, `g → shelves`): thirteen more families, one for each subject of that room but folklore, some fifty sources in all (`internal/discover/hallsources.go`). The room opens a subject's newest pieces and draws from the subject, or from one of its sources alone; the Daily Packet has a section of them. Short notices, link lists and housekeeping posts are passed over.
 - **Encyclopedic:** Britannica, English Wikipedia, the Stanford and the Internet Encyclopedias of Philosophy.
 - **Weird worlds:** SCP / Wanderers' Library / Backrooms and 25 archived worlds.
 - **The small web:** Wiby, ooh.directory, Kagi Small Web, the GeoCities archive (OoCities), Gemini via Cosmos, Gopher via Floodgap.

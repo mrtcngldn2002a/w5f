@@ -75,8 +75,16 @@ type (
 		Text  Inline
 	}
 	Paragraph struct{ Text Inline }
-	Quote     struct{ Blocks []Block }
-	List      struct {
+	// Speech is what someone says in a play or a script, set apart from the
+	// stage directions. Film sets it as a screenplay does: the name in the
+	// middle, the words in a column of their own.
+	Speech struct {
+		Who  string
+		Text Inline
+		Film bool
+	}
+	Quote struct{ Blocks []Block }
+	List  struct {
 		Ordered bool
 		Items   [][]Block
 	}
@@ -122,6 +130,7 @@ type Footnote struct {
 
 func (Heading) block()     {}
 func (Paragraph) block()   {}
+func (Speech) block()      {}
 func (Quote) block()       {}
 func (List) block()        {}
 func (Table) block()       {}

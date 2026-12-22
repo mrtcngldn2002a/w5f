@@ -58,6 +58,9 @@ func TestNewSourcesLive(t *testing.T) {
 	for _, s := range sufiSources {
 		picks = append(picks, pick{"sufism/" + s.name, func(ctx context.Context) (string, string, error) { return s.pick(ctx, env) }})
 	}
+	for _, s := range emblemSources {
+		picks = append(picks, pick{"emblems/" + s.name, func(ctx context.Context) (string, string, error) { return s.pick(ctx, env) }})
+	}
 	for _, p := range picks {
 		if only := os.Getenv("W5F_LIVE_ONLY"); only != "" && !strings.HasPrefix(p.name, only+"/") {
 			continue

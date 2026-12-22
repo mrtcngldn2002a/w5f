@@ -39,12 +39,16 @@ func TestDecodeKeepsAspectWithinMaxSide(t *testing.T) {
 func TestFit(t *testing.T) {
 	p, _ := Decode(gradient(t, 400, 400))
 	// A square picture is as many rows as half its columns.
-	if c, r := p.Fit(60, 100); c != 60 || r != 30 {
+	if c, r := p.Fit(60, 100, 8, 16); c != 60 || r != 30 {
 		t.Fatalf("Fit(60,100) = %d,%d", c, r)
 	}
 	// Too tall: the rows bound it, the columns shrink with them.
-	if c, r := p.Fit(60, 10); c != 20 || r != 10 {
+	if c, r := p.Fit(60, 10, 8, 16); c != 20 || r != 10 {
 		t.Fatalf("Fit(60,10) = %d,%d", c, r)
+	}
+	// Cells of 11x29 (JetBrains Mono 18, loose lines): fewer rows, same shape.
+	if c, r := p.Fit(60, 100, 11, 29); c != 60 || r != 23 {
+		t.Errorf("60 wide in 11x29 cells: %dx%d", c, r)
 	}
 }
 

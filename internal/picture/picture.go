@@ -124,16 +124,16 @@ func (p *Picture) Size() (w, h int) {
 	return b.Dx(), b.Dy()
 }
 
-// Fit is the largest size in cells the picture takes within cols x rows, a
-// cell holding two square pixels one above the other (a half block; the
-// laptop's cells are 8x16).
-func (p *Picture) Fit(cols, rows int) (int, int) {
+// Fit is the largest size in cells the picture takes within cols x rows,
+// with cells cw x ch pixels: a font with loose lines has cells more than
+// twice as high as wide (the laptop's are 11x29).
+func (p *Picture) Fit(cols, rows, cw, ch int) (int, int) {
 	w, h := p.Size()
 	c := cols
-	r := (c*h + w) / (2 * w) // rounded
+	r := (c*cw*h + ch*w/2) / (ch * w) // rounded
 	if r > rows {
 		r = rows
-		c = max(1, (2*r*w+h/2)/h)
+		c = max(1, (r*ch*w+cw*h/2)/(cw*h))
 	}
 	return max(c, 1), max(r, 1)
 }

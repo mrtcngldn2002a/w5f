@@ -80,3 +80,18 @@ func TestKeysymNames(t *testing.T) {
 		}
 	}
 }
+
+// Real size: a long strip is shown as it was drawn and scrolled, a page
+// wider than the screen is brought to its width, a small one is not blown up.
+func TestRealSize(t *testing.T) {
+	screen := image.Pt(1366, 768)
+	for _, c := range []struct{ page, want image.Point }{
+		{image.Pt(1000, 3056), image.Pt(1000, 3056)},
+		{image.Pt(2732, 1000), image.Pt(1366, 500)},
+		{image.Pt(400, 300), image.Pt(400, 300)},
+	} {
+		if p := Layout([]int{0}, []image.Point{c.page}, screen, FitReal, false, 0)[0]; p.Size != c.want {
+			t.Errorf("%v is drawn %v, want %v", c.page, p.Size, c.want)
+		}
+	}
+}

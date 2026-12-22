@@ -15,6 +15,7 @@ import (
 	"w5f/internal/dict"
 	"w5f/internal/doctor"
 	"w5f/internal/fetch"
+	"w5f/internal/listen"
 	"w5f/internal/personal"
 	"w5f/internal/solver"
 	"w5f/internal/source"
@@ -47,6 +48,7 @@ func runDoctor(args []string) int {
 		TermSize: func() (int, int, error) { return xterm.GetSize(os.Stdout.Fd()) }, FontList: doctor.FcList,
 		ComicsDir: comics.Root(), SuwayomiJar: source.ComicsServer().Jar(), JavaPath: func() (string, error) { return sysdeps.FindJava(config.Load().Comics.Java) },
 		Browser: func() (string, error) { l, err := browser.Choose(); return l.Name, err },
+		Sound:   listen.Sound,
 		Solver:  config.SolverURL(), ProbeSolver: func(u string) (string, error) { return fetch.ProbeSolver(context.Background(), u) }}
 	fmt.Println("W5F doctor")
 	e.SolverInfo = func() []doctor.Result {

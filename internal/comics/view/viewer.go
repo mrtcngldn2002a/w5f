@@ -32,6 +32,7 @@ type Book struct {
 	Pages  comics.Pages
 	RTL    bool
 	Start  int
+	Fit    Fit                   // how its pages are first shown
 	OnPage func(page, pages int) // progress; called on every turn and at the end
 }
 
@@ -77,7 +78,7 @@ type Viewer struct {
 
 // New prepares a viewer. neighbor may be nil.
 func New(d Display, b Book, neighbor func(dir int) (Book, error)) *Viewer {
-	v := &Viewer{d: d, neighbor: neighbor}
+	v := &Viewer{d: d, neighbor: neighbor, fit: b.Fit}
 	v.load(b)
 	return v
 }
@@ -103,7 +104,7 @@ func (v *Viewer) size(i int) image.Point {
 	}
 	sz, err := v.cache.size(i)
 	if err != nil {
-		sz = image.Pt(1, 1)
+		return image.Pt(1, 1) // asked again when it is next drawn: a site may answer then
 	}
 	v.sizes[i] = sz
 	return sz
@@ -236,7 +237,7 @@ func (v *Viewer) step(dir int, scroll bool) {
 	vw := v.view()
 	if scroll && len(vw) == 1 && v.fit != FitPage {
 		sc := v.d.Size()
-		pl := Layout(vw, []image.Point{v.size(vw[0])}, sc, v.fit, v.book.RTL, v.scroll)[0]
+		pl := Layout(vw, []image.Point{v.size(vw[0]).Mul(v.scale())}, sc, v.fit, v.book.RTL, v.scroll)[0]
 		if dir > 0 && pl.Src.Max.Y < pl.Size.Y {
 			v.scroll = pl.Src.Min.Y + sc.Y*9/10
 			return
@@ -293,7 +294,7 @@ func (v *Viewer) draw() error {
 	vw := v.view()
 	var sizes []image.Point
 	for _, i := range vw {
-		sizes = append(sizes, v.size(i))
+		sizes = append(sizes, v.size(i).Mul(v.scale())) // only real size minds the scale
 	}
 	placed := Layout(vw, sizes, sc, v.fit, v.book.RTL, v.scroll)
 	if len(placed) == 1 {
@@ -342,7 +343,7 @@ func (v *Viewer) prefetch() {
 	// background: in a solid archive (CB7, CBR) reading a page's header
 	// means decompressing it, which must not hold up the page on screen.
 	c, n, start := v.cache, v.book.Pages.Len(), vw[len(vw)-1]+1
-	double, screen, fit, rtl := v.double, v.d.Size(), v.fit, v.book.RTL
+	double, screen, fit, rtl, k := v.double, v.d.Size(), v.fit, v.book.RTL, v.scale()
 	go func() {
 		size := func(i int) image.Point {
 			sz, err := c.size(i)
@@ -357,7 +358,7 @@ func (v *Viewer) prefetch() {
 		}
 		var sizes []image.Point
 		for _, i := range next {
-			sizes = append(sizes, size(i))
+			sizes = append(sizes, size(i).Mul(k))
 		}
 		for _, p := range Layout(next, sizes, screen, fit, rtl, 0) {
 			c.scaled(p.Page, p.Size)

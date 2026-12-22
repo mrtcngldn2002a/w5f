@@ -132,3 +132,19 @@ func TestPictureOnAnyPage(t *testing.T) {
 		t.Fatal("the large view has no picture")
 	}
 }
+
+// The laptop's xterm says its whole window (its resources raise xterm's
+// 1000x1000): the cells are its font's, not half as wide as high.
+func TestCellSizeOfAWideWindow(t *testing.T) {
+	m := New("", "test")
+	m.width, m.height = 116, 27
+	for answer, want := range map[string][2]int{
+		"\x1b[?2;0;1276;783S": {11, 29},
+		"\x1b[?2;0;1000;783S": {14, 29}, // cut to 1000: guessed
+	} {
+		next, _ := m.Update(uv.UnknownCsiEvent(answer))
+		if g := next.(Model).gfx; g.cellW != want[0] || g.cellH != want[1] {
+			t.Errorf("%q: cell %dx%d, want %v", answer, g.cellW, g.cellH, want)
+		}
+	}
+}

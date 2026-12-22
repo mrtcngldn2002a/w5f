@@ -196,6 +196,8 @@ func plateRoute(ctx context.Context, env Env, target string) (*doc.Document, err
 		p, err = bhlPlate(ctx, env.Fetcher, id)
 	case "commons":
 		p, err = commonsPlate(ctx, env.Fetcher, id)
+	case "leventhal":
+		p, err = leventhalPlate(ctx, env.Fetcher, id)
 	case "nasa":
 		p, err = nasaPlate(ctx, env.Fetcher, id)
 	default:
@@ -914,6 +916,13 @@ func commonsName(t string) string {
 	return strings.ReplaceAll(t, "_", " ")
 }
 
+// reCommonsData: what a Commons label leaves for machines in its text
+// (`Atles Catalatitle QS:P1476,ca:"Atles Catala "label QS:Lca,…`).
+var reCommonsData = regexp.MustCompile(`\s*(title|label|date) QS:.*$`)
+
+// reFullTitle: a map's name, then the same name at length.
+var reFullTitle = regexp.MustCompile(`(?i)\s+full title:`)
+
 func commonsPlate(ctx context.Context, f *fetch.Fetcher, title string) (plate, error) {
 	q := url.Values{"action": {"query"}, "format": {"json"}, "titles": {title}, "prop": {"imageinfo"},
 		"iiprop": {"url|extmetadata"}, "iiurlwidth": {"1024"},
@@ -941,9 +950,15 @@ func commonsPlate(ctx context.Context, f *fetch.Fetcher, title string) (plate, e
 		ii := pg.ImageInfo[0]
 		meta := func(k string) string {
 			s, _ := ii.Meta[k].Value.(string)
-			return strings.Join(htmlParas(s), " ")
+			return reCommonsData.ReplaceAllString(strings.Join(htmlParas(s), " "), "")
 		}
 		name := meta("ObjectName")
+		if raw, _ := ii.Meta["ObjectName"].Value.(string); strings.Contains(raw, " QS:") || strings.Contains(raw, ">QS:") {
+			name = "" // the name in every language at once: the file's is better
+		}
+		if i := reFullTitle.FindStringIndex(name); i != nil {
+			name = name[:i[0]]
+		}
 		if name == "" {
 			name = commonsName(title)
 		}

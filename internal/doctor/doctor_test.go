@@ -68,8 +68,9 @@ func TestProblemsAreReported(t *testing.T) {
 	e.ComicsDir = t.TempDir()
 	e.SuwayomiJar = "/x/Suwayomi-Server-v2.jar"
 	e.JavaPath = func() (string, error) { return "", errors.New("not found") }
+	e.Sound = e.JavaPath
 	rs := Check(e)
-	want := map[string]Status{"suwayomi": Warn, "viewer": Warn, "comics folder": OK, "config": Fail, "database": Fail, "locale": Fail, "terminal": Warn, "font": Warn,
+	want := map[string]Status{"suwayomi": Warn, "recordings": Warn, "viewer": Warn, "comics folder": OK, "config": Fail, "database": Fail, "locale": Fail, "terminal": Warn, "font": Warn,
 		"dictionary": Warn, "update": Warn, "cache folder": Fail, "notes folder": OK}
 	for name, s := range want {
 		if r := find(rs, name); r.Status != s {
