@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>CV fotoğraf kabini</title>
+<meta name="description" content="Yüz, ışık ve arka plan uygun olunca 5’ten geri sayıp çeken CV fotoğrafı kabini.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Sayfa her temada beyaz: açık ekran yüzü aydınlatır. */
+:root{color-scheme:light;--bg:#fff;--ink:#15181c;--soft:#5b636d;--line:#d9dde2;--fill:#f1f3f5;--ok:#0a9d57;--okbg:#e3f7ec;--no:#d92d3a;--nobg:#fdecee}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,.btn{font:inherit;color:inherit;border:0;background:var(--fill);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+button:focus-visible,.btn:focus-within{outline:3px solid #1b6ef3;outline-offset:2px}
+.main{background:var(--ink);color:#fff;font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+main{max-width:980px;margin:auto;padding:10px 16px 28px;display:grid;gap:12px;justify-items:center}
+h1{font-size:20px;font-weight:700;margin:0;justify-self:start}
+#frame{--r:.8;position:relative;aspect-ratio:var(--r);width:min(100%,calc((100dvh - 268px)*var(--r)));min-width:min(100%,250px);border-radius:22px;overflow:hidden;background:#cfe0ea}
+#frame>video,#frame>img,#frame>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam.mirror{transform:scaleX(-1)}
+#ring path{fill:none;stroke:#ffffffd9;stroke-width:1.5;transition:stroke .2s}
+#ring path.no{stroke:#ff4d5a}#ring path.ok{stroke:#1fd67f;stroke-width:2.2}
+#msg{position:absolute;top:10px;left:10px;right:10px;margin:auto;width:fit-content;max-width:calc(100% - 20px);background:#fffffff2;border-radius:14px;padding:8px 14px;font-weight:600;text-align:center;font-size:17px;line-height:1.25}
+#msg.go{background:var(--ok);color:#fff}
+#count{position:absolute;left:0;right:0;bottom:2%;text-align:center;font-weight:700;font-size:96px;line-height:1;color:#fff;text-shadow:0 2px 14px #0009;font-variant-numeric:tabular-nums}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:fl .5s}@keyframes fl{0%{opacity:1}100%{opacity:0}}
+#bar{position:absolute;left:12%;right:12%;bottom:24px;height:8px;border-radius:9px;background:#fff9;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--ink)}
+#side{width:100%;max-width:460px;display:grid;gap:12px}
+@media(min-width:820px){main{grid-template-columns:auto minmax(0,400px);justify-content:center;align-items:center;column-gap:40px}h1{grid-column:1/-1}#frame{width:min(480px,calc((100dvh - 90px)*var(--r)))}}
+</style>
+<main>
+<h1>CV fotoğraf kabini</h1>
+<div id="frame">
+  <svg id="demo" viewBox="0 0 80 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="80" height="100" fill="#cfe0ea"/><path d="M52 0h28v100H64z" fill="#c2d6e2"/>
+    <path d="M6 100c1-18 14-22 25-25h18c11 3 24 7 25 25z" fill="#26394d"/><path d="M50 75c11 3 23 7 24 25H56z" fill="#1c2c3d"/>
+    <path d="M31 74l9 14 9-14-3-4H34z" fill="#fff"/><path d="M33 58h14v14c-2 6-12 6-14 0z" fill="#d79a78"/>
+    <path d="M24 40c0-17 7-23 16-23s16 6 16 23c0 13-8 24-16 24S24 53 24 40z" fill="#eab594"/>
+    <path d="M22 42c-3-20 5-30 18-30 14 0 21 10 18 30-3-3-3-12-7-17-8 3-17 3-23 0-3 5-3 14-6 17z" fill="#3a2a22"/>
+    <g fill="#3a2a22"><circle cx="33.500" cy="41" r="1.400"/><circle cx="46.500" cy="41" r="1.400"/></g>
+    <path d="M35 52q5 3.500 10 0M30 36.500q3.500-2 6.500-.5M43.500 36q3-1.500 6.500.5" fill="none" stroke="#7d4a35" stroke-width="1.100" stroke-linecap="round"/>
+  </svg>
+  <video id="cam" playsinline muted autoplay hidden></video>
+  <img id="photo" alt="Çekilen fotoğraf" hidden>
+  <svg id="ring" aria-hidden="true"></svg>
+  <div id="msg" role="status">Hazır olunca kamerayı aç</div>
+  <div id="count" hidden></div><div id="bar" hidden><i></i></div><div id="flash"></div>
+</div>
+
+<div id="side">
+<style>
+#checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#checks button{width:100%;min-height:44px;padding:4px 6px;font-size:14px;line-height:1.15;gap:6px}
+#checks .ok{background:var(--okbg);color:#066b3a}#checks .no{background:var(--nobg);color:#a81824}
+#checks .off{text-decoration:line-through;color:var(--soft);background:none;box-shadow:inset 0 0 0 1px var(--line)}
+#checks b{flex:none;width:9px;height:9px;border-radius:9px;background:#aab2bb}#checks .ok b{background:var(--ok)}#checks .no b{background:var(--no)}#checks .off b{display:none}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#ratio button[aria-pressed=true]{background:var(--ink);color:#fff}
+#ratio button{font-size:14px;padding:6px}
+small{font-size:14px;color:var(--soft);line-height:1.4;display:block}
+#nocam{background:var(--fill);border-radius:14px;padding:14px;display:grid;gap:10px}#nocam p{margin:0}#nocam #copy{background:#fff}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#shots{display:flex;gap:8px;overflow-x:auto}#shots button{flex:none;padding:0;width:58px;height:72px;overflow:hidden}#shots img{width:100%;height:100%;object-fit:cover}
+#shots [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}#shots [aria-pressed=true] img{padding:3px;border-radius:12px}
+</style>
+  <div id="nocam" hidden>
+    <p id="why"></p>
+    <label class="btn main">Telefonun kamerasıyla çek<input type="file" id="snap" accept="image/*" capture="user"></label>
+    <button id="copy" type="button">Sayfa bağlantısını kopyala</button>
+  </div>
+  <ul id="checks"></ul>
+  <div class="row" id="startRow"><button class="main" id="start" type="button">Kamerayı aç</button></div>
+  <div class="row" id="liveRow" hidden>
+    <button id="flip" type="button">Ön / arka</button><button id="sound" type="button" aria-pressed="true">Ses açık</button><button id="stop" type="button">Kapat</button>
+  </div>
+  <div class="row" id="doneRow" hidden>
+    <button class="main" id="save" type="button">Kaydet</button><button id="mirror" type="button">Aynala</button><button id="again" type="button">Tekrar çek</button>
+  </div>
+  <div id="shots" hidden></div>
+  <div class="row" id="ratio" role="group" aria-label="Fotoğraf boyutu"></div>
+  <div class="row"><label class="btn">Hazır fotoğrafı kontrol et<input type="file" id="file" accept="image/*"></label></div>
+  <small>Bir kontrol sana uymuyorsa üstüne dokunup kapatabilirsin. Görüntün bu cihazda işlenir, hiçbir yere gönderilmez.</small>
+</div>
+</main>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const LINK=location.href;
+const RATIOS=[['CV 4:5',4/5],['Vesikalık 35×45',35/45],['Kare 1:1',1]];
+const CHECKS=[['face','Tek yüz'],['pos','Konum'],['dist','Mesafe'],['pose','Baş dik'],['eyes','Gözler'],['mouth','Ağız'],['light','Işık'],['back','Arka plan'],['still','Net ve sabit']];
+const SECONDS=5, GRACE=500;            // geri sayım süresi; kısa kırpmalar sayımı bozmasın
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('kabin-'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('kabin-'+k,JSON.stringify(v))}catch{}}};
+
+let ratio=store.get('ratio',0), off=new Set(store.get('off',[])), sound=store.get('sound',true), facing='user';
+let mode='idle';                        // idle | live | done
+let lm=null, lmMode='VIDEO', stream=null, state={}, streak={}, last=null, greenAt=0, badAt=0, beeped=0, lastRun=0, lastT=0;
+let shots=[], cur=-1, audio=null, session=0;
+
+/* ---------- arayüz ---------- */
+const enabled=k=>!off.has(k);
+function drawChecks(){
+  $('checks').innerHTML=CHECKS.map(([k,n])=>`<li><button type="button" data-k="${k}"><b></b>${n}</button></li>`).join('');
+  $('ring').setAttribute('viewBox','0 0 100 '+100/RATIOS[ratio][1]);
+  const h=100/RATIOS[ratio][1], cy=h*.45, ry=h*.31, rx=ry*.77;
+  $('ring').innerHTML=CHECKS.map(([k],i)=>{
+    const p=t=>{const a=(t/9)*2*Math.PI-Math.PI/2;return (50+rx*Math.cos(a)).toFixed(2)+' '+(cy+ry*Math.sin(a)).toFixed(2)};
+    return `<path data-k="${k}" stroke-linecap="round" d="M${p(i+.09)}A${rx} ${ry} 0 0 1 ${p(i+.91)}"/>`}).join('');
+  paint();
+}
+function paint(){
+  for(const el of document.querySelectorAll('[data-k]')){
+    const k=el.dataset.k,s=state[k];
+    const c=off.has(k)?(el.tagName==='path'?'ok':'off'):s?(s.ok?'ok':'no'):'';
+    if(el.getAttribute('class')!==c)el.setAttribute('class',c);
+    if(el.tagName==='BUTTON')el.setAttribute('aria-label',CHECKS.find(x=>x[0]===k)[1]+(off.has(k)?': kapalı':s?(s.ok?': uygun':': uygun değil'):''));
+  }
+}
+function drawRatio(){
+  $('ratio').innerHTML=RATIOS.map(([n],i)=>`<button type="button" data-r="${i}" aria-pressed="${i===ratio}">${n}</button>`).join('');
+  $('frame').style.setProperty('--r',RATIOS[ratio][1]);
+}
+function say(t,go){const m=$('msg');if(m.textContent!==t)m.textContent=t;m.className=go?'go':'';m.hidden=!t}
+function show(m){
+  mode=m;
+  $('cam').hidden=m!=='live';$('photo').hidden=m!=='done';$('demo').style.display=m==='idle'?'':'none';
+  $('ring').style.display=m==='done'?'none':'';
+  $('startRow').hidden=m!=='idle';$('liveRow').hidden=m!=='live';$('doneRow').hidden=m!=='done';
+  $('ratio').hidden=m==='done';$('count').hidden=true;
+  $('checks').hidden=m==='done'&&!shots[cur]?.state;
+  $('shots').hidden=m==='live'||!shots.length;
+}
+function beep(f,d=.12){
+  if(!sound||!audio)return;
+  const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+  o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d);
+}
+
+/* ---------- yüz modeli ---------- */
+let loading=null;
+function loadModel(){return loading??=(async()=>{
+  $('bar').hidden=false;
+  // Yaklaşık toplam: ilerleme çubuğu için
+  const total=9423986+3758596;let got=0;
+  const get=async u=>{
+    const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);
+    const rd=r.body.getReader(),parts=[];
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('bar').firstChild.style.width=Math.min(100,got/total*100)+'%'}
+    return new Blob(parts);
+  };
+  const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/';
+  const MODEL='https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+  const [{FaceLandmarker},wasm,model]=await Promise.all([import(base+'vision_bundle.mjs'),get(base+'wasm/vision_wasm_internal.wasm'),get(MODEL)]);
+  let bin=URL.createObjectURL(new Blob([wasm],{type:'application/wasm'}));
+  try{await fetch(bin,{method:'GET'})}catch{bin=base+'wasm/vision_wasm_internal.wasm'}
+  lm=await FaceLandmarker.createFromOptions({wasmLoaderPath:base+'wasm/vision_wasm_internal.js',wasmBinaryPath:bin},{
+    baseOptions:{modelAssetBuffer:new Uint8Array(await model.arrayBuffer()),delegate:'CPU'},
+    runningMode:'VIDEO',numFaces:2,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true});
+  lmMode='VIDEO';
+})().catch(e=>{loading=null;throw e}).finally(()=>{$('bar').hidden=true})}
+
+/* ---------- görüntü ölçümü ---------- */
+const mk=()=>{const c=document.createElement('canvas');return [c,c.getContext('2d',{willReadFrequently:true})]};
+const [work,wx]=mk(),[tiny,tx]=mk(),[face,fx]=mk();
+// Kaynağın ortasından, seçili orana göre kırpılacak alan
+function centerCrop(w,h,r){return w/h>r?{x:(w-h*r)/2,y:0,w:h*r,h}:{x:0,y:(h-w/r)/2,w,h:w/r}}
+const lum=(d,i)=>.299*d[i]+.587*d[i+1]+.114*d[i+2];
+
+function detect(src,c,live){
+  work.width=480;work.height=Math.round(480*c.h/c.w);
+  wx.drawImage(src,c.x,c.y,c.w,c.h,0,0,work.width,work.height);
+  const want=live?'VIDEO':'IMAGE';
+  if(lmMode!==want){lm.setOptions({runningMode:want});lmMode=want}
+  if(!live)return lm.detect(work);
+  lastT=Math.max(lastT+1,performance.now());
+  return lm.detectForVideo(work,lastT);
+}
+function measure(res,src,c,live){
+  const out={},faces=res.faceLandmarks,bad=h=>({ok:false,hint:h}),good={ok:true};
+  if(faces.length!==1){
+    out.face=bad(faces.length?'Karede yalnızca sen ol':'Yüzünü ovalin içine getir');
+    if(!faces.length)last=null;
+    for(const [k] of CHECKS)out[k]??=bad('');
+    return out;
+  }
+  out.face=good;
+  const p=faces[0],top=p[10],chin=p[152],L=p[234],R=p[454],k=greenAt?1.35:1;   // sayarken eşikler biraz gevşer
+  const asp=c.w/c.h, fh=Math.hypot((chin.x-top.x)*asp,chin.y-top.y), cx=(L.x+R.x)/2, cy=(top.y+chin.y)/2;
+
+  // Konum ve mesafe (yön kişinin kendi sağı/solu)
+  const dx=cx-.5,dy=cy-.46;
+  out.pos=Math.abs(dx)>.07*k?bad(dx>0?'Biraz sağına kay':'Biraz soluna kay'):Math.abs(dy)>.08*k?bad(dy>0?'Yüzün aşağıda kaldı, telefonu biraz indir':'Yüzün yukarıda kaldı, telefonu biraz kaldır'):good;
+  out.dist=fh<.32/k**.3?bad('Biraz yaklaş'):fh>.52*k**.3?bad('Biraz uzaklaş'):good;
+
+  // Baş açısı
+  const m=res.facialTransformationMatrixes[0].data,deg=180/Math.PI;
+  const yaw=Math.atan2(m[8],m[10])*deg,pitch=Math.atan2(m[9],Math.hypot(m[8],m[10]))*deg,roll=Math.atan2(m[1],m[0])*deg;
+  out.pose=Math.abs(roll)>6*k?bad(roll>0?'Başın yana yatık, biraz soluna doğrult':'Başın yana yatık, biraz sağına doğrult')
+    :Math.abs(yaw)>10*k?bad(yaw>0?'Başını biraz sağına çevir':'Başını biraz soluna çevir')
+    :pitch>7*k**2?bad('Çeneni biraz indir ya da telefonu göz hizasına kaldır'):pitch<-19*k?bad('Çeneni biraz kaldır ya da telefonu indir'):good;
+
+  // Göz ve ağız
+  const b=Object.fromEntries(res.faceBlendshapes[0].categories.map(q=>[q.categoryName,q.score]));
+  const blink=Math.max(b.eyeBlinkLeft,b.eyeBlinkRight),gaze=Math.max(b.eyeLookInLeft,b.eyeLookOutLeft,b.eyeLookInRight,b.eyeLookOutRight,b.eyeLookUpLeft,b.eyeLookUpRight);
+  out.eyes=blink>.55?bad('Gözlerini aç'):gaze>.6*k**.5?bad('Doğrudan kameraya bak'):good;
+  const smile=(b.mouthSmileLeft+b.mouthSmileRight)/2;
+  out.mouth=b.jawOpen>.3?bad('Ağzını kapat, hafifçe gülümse'):b.mouthPucker>.8&&smile<.1?bad('Dudaklarını rahat bırak'):good;
+
+  // Işık: parlaklık ve iki yanak arasındaki fark
+  const W=tiny.width=120,H=tiny.height=Math.round(120/asp);
+  tx.drawImage(work,0,0,W,H);const d=tx.getImageData(0,0,W,H).data;
+  const patch=i=>{let s=0,n=0;const X=Math.round(p[i].x*W),Y=Math.round(p[i].y*H);for(let y=Y-2;y<=Y+2;y++)for(let x=X-2;x<=X+2;x++)if(x>=0&&y>=0&&x<W&&y<H){s+=lum(d,(y*W+x)*4);n++}return n?s/n:0};
+  const l=(patch(50)+patch(205))/2,r=(patch(280)+patch(425))/2,f=(l+r+patch(151))/3,diff=Math.abs(l-r)/Math.max(l,r,1);
+  const hist=[];for(let i=0;i<d.length;i+=16)hist.push(lum(d,i));hist.sort((a,z)=>a-z);
+  const bright=hist[Math.floor(hist.length*.95)];
+  out.light=f<48||bright<115?bad('Ortam karanlık, pencereye ya da lambaya dön'):f>238?bad('Işık çok güçlü, biraz uzaklaş'):diff>.34*k**.5?bad(l<r?'Yüzünün sağ yanı gölgede, ışığa dön':'Yüzünün sol yanı gölgede, ışığa dön'):good;
+
+  // Arka plan: baş dışında kalan kenar şeritlerinde belirgin çizgi oranı
+  let edges=0,n=0;const yEnd=Math.min(H-2,Math.round(chin.y*H*.92)),x0=W*Math.min(.2,Math.max(.06,L.x-.16)),x1=W*Math.max(.8,Math.min(.94,R.x+.16));
+  for(let y=1;y<yEnd;y++)for(let x=1;x<W-1;x++){if(x>x0&&x<x1)continue;const i=(y*W+x)*4;n++;if(Math.abs(lum(d,i+4)-lum(d,i-4))+Math.abs(lum(d,i+W*4)-lum(d,i-W*4))>26)edges++}
+  const clutter=n?edges/n:0;
+  out.back=clutter>.09*k?bad('Arka plan karışık, düz bir duvar önüne geç'):good;
+
+  // Netlik ve hareket
+  const S=face.width=face.height=160,fw=(R.x-L.x)*c.w;
+  fx.drawImage(src,c.x+L.x*c.w,c.y+top.y*c.h,Math.max(2,fw),Math.max(2,fw),0,0,S,S);
+  const g=fx.getImageData(0,0,S,S).data;let s1=0,s2=0,N=0;
+  for(let y=1;y<S-1;y+=2)for(let x=1;x<S-1;x+=2){const i=(y*S+x)*4,v=4*lum(g,i)-lum(g,i-4)-lum(g,i+4)-lum(g,i-S*4)-lum(g,i+S*4);s1+=v;s2+=v*v;N++}
+  const sharp=(s2/N-(s1/N)**2)/Math.max(f,30)*100;
+  const now=performance.now(),nose=p[1];let move=0;
+  if(live&&last)move=Math.hypot((nose.x-last.x)*asp,nose.y-last.y)/Math.max(.03,(now-last.t)/1000);
+  last={x:nose.x,y:nose.y,t:now};
+  out.still=move>.16*k?bad('Kıpırdamadan dur'):sharp<8?bad(live?'Görüntü bulanık, lensi sil ve sabit dur':'Fotoğraf bulanık'):good;
+  out.raw={fh,cx,cy,yaw,pitch,roll,blink,gaze,jaw:b.jawOpen,f,bright,diff,clutter,sharp,move};
+  return out;
+}
+const firstBad=o=>CHECKS.map(([k])=>k).find(k=>enabled(k)&&!o[k]?.ok);
+
+/* ---------- canlı döngü ---------- */
+function loop(id){
+  if(id!==session||mode!=='live')return;
+  requestAnimationFrame(()=>loop(id));
+  const v=$('cam'),now=performance.now();
+  if(!lm||v.readyState<2||now-lastRun<70)return;
+  lastRun=now;
+  const c=centerCrop(v.videoWidth,v.videoHeight,RATIOS[ratio][1]);
+  let raw;try{raw=measure(detect(v,c,true),v,c,true)}catch(e){console.error(e);say('Yüz algılama durdu, sayfayı yenile');return}
+  // Titremeyi önle: renk ancak üst üste 3 aynı ölçümde değişir
+  for(const [k] of CHECKS){
+    const s=streak[k]??={ok:null,n:0};
+    s.n=s.ok===raw[k].ok?s.n+1:1;s.ok=raw[k].ok;
+    if(!state[k]||s.n>=3||state[k].ok===raw[k].ok)state[k]=raw[k];
+  }
+  window.__raw=raw.raw;
+  paint();
+  const miss=firstBad(state);
+  if(miss){
+    badAt||=now;
+    if(!greenAt||now-badAt>GRACE){greenAt=0;$('count').hidden=true;say(state[miss].hint||'Yüzünü ovalin içine getir');return}
+  }else badAt=0;
+  if(!greenAt){greenAt=now;beeped=0}
+  const t=(now-greenAt)/1000,left=Math.ceil(SECONDS-t);
+  if(left>0){
+    say('Harika, kameraya bak',true);$('count').hidden=false;$('count').textContent=left;
+    if(beeped!==left){beeped=left;beep(660)}
+  }else if(!firstBad(raw)||t>SECONDS+1.5){     // tam kırpma anına denk gelirse bir sonraki temiz kareyi bekle
+    capture(v,c);
+  }
+}
+function cropTo(src,c){const o=document.createElement('canvas');o.width=Math.round(c.w);o.height=Math.round(c.h);o.getContext('2d').drawImage(src,c.x,c.y,c.w,c.h,0,0,o.width,o.height);return o}
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.95));
+async function addShot(canvas,st,note){
+  const blob=await toBlob(canvas);shots.unshift({blob,url:URL.createObjectURL(blob),state:st,note});
+  for(const s of shots.splice(8))URL.revokeObjectURL(s.url);
+  pick(0);
+}
+async function capture(v,c){
+  const canvas=cropTo(v,c);session++;
+  beep(1040,.35);$('flash').className='';void $('flash').offsetWidth;$('flash').className='on';
+  release();mode='busy';await addShot(canvas,null,'Fotoğrafın hazır');
+}
+function pick(i){
+  cur=i;const s=shots[i];$('photo').src=s.url;state=s.state||{};paint();show('done');say(s.note);
+  $('shots').innerHTML=shots.map((s,j)=>`<button type="button" data-s="${j}" aria-pressed="${j===i}" aria-label="${j+1}. fotoğraf"><img src="${s.url}" alt=""></button>`).join('');
+  setTimeout(()=>{if(mode==='done'&&cur===i&&!s.state)say('')},2500);
+}
+
+/* ---------- kamera ---------- */
+function release(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null}
+async function open(){
+  $('nocam').hidden=true;
+  try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
+  const id=++session;release();state={};streak={};greenAt=badAt=0;last=null;paint();
+  say('Kamera izni bekleniyor');
+  let s;
+  try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080}}})}
+  catch(e){if(id===session)noCamera(e);return}
+  if(id!==session){s.getTracks().forEach(t=>t.stop());return}
+  stream=s;const v=$('cam');v.srcObject=s;v.className=facing==='user'?'mirror':'';show('live');v.play().catch(()=>{});
+  s.getVideoTracks()[0].onended=()=>{if(id===session)close()};
+  try{if(!lm){say('Yüz algılama yükleniyor');await loadModel()}}
+  catch(e){console.error(e);if(id===session){close();say('Yüz algılama yüklenemedi, bağlantını kontrol edip yeniden dene')}return}
+  loop(id);
+}
+function close(){session++;release();state={};greenAt=0;show('idle');paint();say('Hazır olunca kamerayı aç')}
+function noCamera(e){
+  close();$('nocam').hidden=false;
+  $('why').textContent=e?.name==='NotFoundError'?'Bu cihazda kamera bulunamadı. Aşağıdan hazır bir fotoğraf seçip kontrol edebilirsin.'
+    :location.protocol!=='https:'||window.top!==window?'Sayfa şu an dosya ya da önizleme olarak açık, bu yüzden tarayıcı kamerayı kapalı tutuyor. Canlı kamera yalnızca yayınlanmış https adresinde çalışır. Şimdilik telefonunun kamerasıyla çekip kontrol edebilirsin.'
+    :e?.name==='NotReadableError'?'Kamerayı başka bir uygulama kullanıyor. Onu kapatıp yeniden dene.'
+    :'Kamera izni verilmedi. Tarayıcının site ayarlarından kameraya izin ver ve sayfayı yenile. Bir uygulamanın içinden açtıysan bağlantıyı kopyalayıp Chrome ya da Safari’ye yapıştır.';
+  $('copy').hidden=e?.name==='NotFoundError'||location.protocol!=='https:'||window.top!==window;
+  say('Kamera açılamadı');
+}
+
+/* ---------- hazır fotoğraf ---------- */
+async function checkFile(f){
+  session++;release();show('idle');$('nocam').hidden=true;greenAt=0;last=null;say('Fotoğraf inceleniyor');
+  try{
+    const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();
+    const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c0={x:0,y:0,w:im.naturalWidth,h:im.naturalHeight};
+    const full=document.createElement('canvas');full.width=Math.round(c0.w*k);full.height=Math.round(c0.h*k);full.getContext('2d').drawImage(im,0,0,full.width,full.height);URL.revokeObjectURL(u);
+    if(!lm)await loadModel();
+    const r=RATIOS[ratio][1],all={x:0,y:0,w:full.width,h:full.height};
+    let c=centerCrop(all.w,all.h,r);
+    const p=detect(full,all,false).faceLandmarks;
+    if(p.length){                                   // yüzü kareye oturtan kırpma
+      const q=p[0],h=Math.hypot((q[152].x-q[10].x)*all.w,(q[152].y-q[10].y)*all.h),ch=Math.min(h/.41,all.h,all.w/r),cw=ch*r;
+      const X=(q[234].x+q[454].x)/2*all.w-cw/2,Y=(q[10].y+q[152].y)/2*all.h-ch*.46;
+      c={x:Math.max(0,Math.min(all.w-cw,X)),y:Math.max(0,Math.min(all.h-ch,Y)),w:cw,h:ch};
+    }
+    const st=measure(detect(full,c,false),full,c,false);if(p.length>1)st.face={ok:false,hint:'Karede yalnızca sen ol'};
+    window.__raw=st.raw;
+    const bad=firstBad(st);
+    await addShot(cropTo(full,c),st,bad?(bad==='face'&&!p.length?'Fotoğrafta yüz bulunamadı':st[bad].hint):'Bu fotoğraf CV için uygun');
+  }catch(e){console.error(e);say('Bu dosya açılamadı, JPG ya da PNG dene')}
+}
+
+/* ---------- düğmeler ---------- */
+$('start').onclick=open;$('again').onclick=open;$('stop').onclick=close;
+$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';open()};
+const label=()=>{$('sound').textContent=sound?'Ses açık':'Ses kapalı';$('sound').setAttribute('aria-pressed',sound)};
+$('sound').onclick=()=>{sound=!sound;store.set('sound',sound);label();beep(660)};
+$('checks').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k==='face'){if(mode!=='done')say('Yüz kontrolü kapatılamaz');return}
+  off.has(k)?off.delete(k):off.add(k);store.set('off',[...off]);paint();
+  if(mode==='done'&&shots[cur]?.state){const b=firstBad(state);shots[cur].note=b?state[b].hint:'Bu fotoğraf CV için uygun';say(shots[cur].note)}};
+$('ratio').onclick=e=>{const r=e.target.closest('button')?.dataset.r;if(r==null)return;ratio=+r;store.set('ratio',ratio);greenAt=0;drawRatio();drawChecks()};
+$('shots').onclick=e=>{const s=e.target.closest('button')?.dataset.s;if(s!=null)pick(+s)};
+$('snap').onchange=$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)checkFile(f)};
+$('mirror').onclick=async()=>{
+  const s=shots[cur],im=$('photo');await im.decode();const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
+  const x=c.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(im,0,0);
+  s.blob=await toBlob(c);URL.revokeObjectURL(s.url);s.url=URL.createObjectURL(s.blob);pick(cur);
+};
+$('save').onclick=async()=>{
+  const s=shots[cur],name='cv-fotograf.jpg',f=new File([s.blob],name,{type:'image/jpeg'});
+  // iPhone'da paylaşım menüsündeki "Görüntüyü Kaydet" fotoğrafı galeriye ekler
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios&&navigator.canShare?.({files:[f]})){
+    try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=s.url;a.download=name;a.click();say('İndirilenlere kaydedildi');
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(LINK);$('copy').textContent='Kopyalandı'}catch{$('copy').textContent=LINK}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='live')close()});
+
+drawRatio();drawChecks();label();show('idle');
+</script>
+</body></html>
